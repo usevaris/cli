@@ -39,11 +39,10 @@ import {
   writeManifest,
 } from "../lib/manifest.ts";
 import type { Output } from "../lib/output.ts";
+import { chooseOwner, loadOwners, ownerLabel } from "../lib/owners.ts";
 import { type Prompter, terminalPrompter } from "../lib/prompt.ts";
 import { dim, failure, success } from "../lib/style.ts";
 import { loginDeps, runLogin } from "./login.ts";
-
-type Owner = { id: string; name: string; role: string };
 
 export type InitDeps = {
   cwd: string;
@@ -99,9 +98,6 @@ function parseFlags(args: string[]): Flags | { error: string } {
   }
 }
 
-const label = (output: Output, owner: Owner) =>
-  `${owner.name} ${dim(output, `(${owner.id})`)}`;
-
 export async function runInit(
   args: string[],
   output: Output,
@@ -151,22 +147,19 @@ export async function runInit(
     output.err("");
   }
 
-  const listed = await deps.request<{ owners: Owner[] }>("GET", "/v1/me/owners", {
-    auth: "device",
-    env: deps.env,
-    credentials: deps.credentials,
-  });
-  if (!listed.ok) {
-    output.err(failure(output, `Couldn't load your owners. ${listed.error.message}`));
-    return 1;
-  }
-  const owners = listed.body.owners;
-  if (owners.length === 0) {
-    output.err(failure(output, "Your account doesn't belong to any owner yet."));
-    return 1;
-  }
+  const owners = await loadOwners(output, deps);
+  if (owners === null) return 1;
 
-  const owner = await chooseOwner(owners, flags, existing, output, deps.prompter);
+  const owner = await chooseOwner(
+    owners,
+    {
+      flag: flags.owner,
+      current: existing.owner_id,
+      question: "Which owner does this project publish for?",
+    },
+    output,
+    deps.prompter,
+  );
   if (owner === null) return 1;
 
   const baseUrl = flags.baseUrl !== undefined
@@ -196,7 +189,7 @@ export async function runInit(
     ),
   );
   const notSet = dim(output, "not set");
-  output.out(`  Owner:          ${label(output, owner)}`);
+  output.out(`  Owner:          ${ownerLabel(output, owner)}`);
   output.out(`  Base URL:       ${baseUrl ?? notSet}`);
   output.out(`  Test base URL:  ${testBaseUrl ?? notSet}`);
   const touched = [
@@ -234,55 +227,6 @@ function describe(file: string, change: FileChange): string | null {
  * the --owner flag; the only owner; a choice from the list; the existing
  * owner_id when nothing can be asked.
  */
-async function chooseOwner(
-  owners: Owner[],
-  flags: Flags,
-  existing: Manifest,
-  output: Output,
-  prompter: Prompter,
-): Promise<Owner | null> {
-  const listOwners = () => {
-    for (const o of owners) output.err(`  ${label(output, o)}`);
-  };
-
-  if (flags.owner !== undefined) {
-    const match = owners.find((o) => o.id === flags.owner);
-    if (!match) {
-      output.err(
-        failure(output, `You don't belong to an owner with the ID ${flags.owner}. Yours:`),
-      );
-      listOwners();
-      return null;
-    }
-    return match;
-  }
-
-  if (owners.length === 1) return owners[0]!;
-
-  if (prompter.interactive) {
-    const current = owners.findIndex((o) => o.id === existing.owner_id);
-    const chosen = await prompter.select(
-      "Which owner does this project publish for?",
-      owners.map((o) => ({ label: o.name, hint: `(${o.id})`, value: o })),
-      current === -1 ? 0 : current,
-    );
-    if (chosen === null) {
-      output.err("Cancelled. Nothing was changed.");
-      return null;
-    }
-    return chosen;
-  }
-
-  const current = owners.find((o) => o.id === existing.owner_id);
-  if (current) return current;
-
-  output.err(
-    failure(output, "You belong to several owners. Choose one with --owner <id>:"),
-  );
-  listOwners();
-  return null;
-}
-
 export const init: Command = {
   name: "init",
   summary: "Set up varis.json in this project",
