@@ -3,6 +3,7 @@ import { init } from "../commands/init.ts";
 import { login } from "../commands/login.ts";
 import { logout } from "../commands/logout.ts";
 import { publish } from "../commands/publish.ts";
+import { skills } from "../commands/skills.ts";
 import { test } from "../commands/test.ts";
 import { upgrade } from "../commands/upgrade.ts";
 import { dracarys } from "../commands/dracarys.ts";
@@ -13,10 +14,10 @@ import { updateNotice } from "./update-check.ts";
 import { VERSION } from "./version.ts";
 
 /**
- * The eight commands: the six a developer uses to ship a service, in the
- * order they meet them, then the two that look after the CLI itself. Any new
- * command needs a scope decision first (see project.md in the varis
- * repository).
+ * The commands: the six a developer uses to ship a service, in the order
+ * they meet them, then skills (add and update), for putting skills on
+ * agents, then the two that look after the CLI itself. Any new command needs
+ * a scope decision first (see project.md in the varis repository).
  */
 export const COMMANDS: readonly Command[] = [
   login,
@@ -25,6 +26,7 @@ export const COMMANDS: readonly Command[] = [
   publish,
   test,
   logout,
+  skills,
   upgrade,
   dracarys,
 ];

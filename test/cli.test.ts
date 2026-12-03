@@ -18,7 +18,7 @@ function capture() {
 }
 
 describe("varis", () => {
-  it("lists exactly the eight commands, in order", () => {
+  it("lists exactly the nine commands, in order", () => {
     expect(COMMANDS.map((c) => c.name)).toEqual([
       "login",
       "init",
@@ -26,6 +26,7 @@ describe("varis", () => {
       "publish",
       "test",
       "logout",
+      "skills",
       "upgrade",
       "dracarys",
     ]);

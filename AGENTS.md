@@ -15,7 +15,7 @@ never need Node.js to run it.
 varis-cli/
 ├── src/cli.ts            The entry point. The only file that touches the process.
 ├── src/commands/         One file per command: login, init, build, publish, test,
-│                         logout, upgrade, dracarys.
+│                         logout, skills, upgrade, dracarys.
 ├── src/lib/cli.ts        The command list, the help text, and the dispatcher.
 ├── src/lib/command.ts    The Command type every command implements.
 ├── src/lib/output.ts     Output: where commands write, so tests can capture it.
@@ -26,6 +26,12 @@ varis-cli/
 ├── src/lib/issues.ts     Pre-filled GitHub issue links for bugs.
 ├── src/lib/device.ts     The machine's name, and whether a browser can open.
 ├── src/lib/prompt.ts     The arrow-key list and text prompt; Prompter for tests.
+├── src/lib/owners.ts     The owners a sign-in acts for, and choosing one.
+├── src/lib/skill-targets.ts  Each AI app's skills folder and install check,
+│                         from skills.sh, with its MIT notice.
+├── src/lib/skill-files.ts  Downloads a skill bundle, checks it, and swaps it
+│                         into an app's skills folder.
+├── src/lib/tar.ts        Reads the .tar.gz bundles Varis writes, safely.
 ├── src/lib/manifest.ts   Reads and writes varis.json, keeping keys it doesn't own.
 ├── src/lib/base-url.ts   The publish rules for varis.json's base_url.
 ├── src/lib/agent-instructions.ts  The AGENTS.md block and CLAUDE.md import.
@@ -104,9 +110,13 @@ installers put `varis` in `~/.varis/bin`; `varis upgrade` and
 
 ### Commands
 
-- The CLI has exactly eight commands: `login`, `init`, `build`, `publish`,
-  `test`, `logout`, `upgrade`, and `dracarys`. Any new command needs a scope
-  decision first.
+- The CLI has exactly nine commands: `login`, `init`, `build`, `publish`,
+  `test`, `logout`, `skills` (with `add` and `update` only), `upgrade`, and
+  `dracarys`. Any new command or subcommand needs a scope decision first.
+- `skills` writes only inside an app's user-wide skills folder, and only
+  for an app it finds on this machine: `<folder>/<skill name>/`, real files,
+  never a link. It checks each bundle's SHA-256, and unpacks only plain
+  files and folders whose paths stay inside the skill's folder.
 - `dracarys` deletes things. It acts on the current project only, never
   scanning the disk, and only after a typed confirmation or `--yes`.
 - A command's `run` returns its exit code and never calls `process.exit`:
