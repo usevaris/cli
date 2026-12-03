@@ -19,6 +19,8 @@ definitions, and publishes them.
 | `varis publish [slug]` | Build, then publish every service in `varis.json`, or only one. |
 | `varis test <slug>` | Call a service on your own server, as Varis would, before publishing. |
 | `varis logout` | Sign this machine out of Varis. |
+| `varis skills add <skill>` | Install a Varis skill, by handle or ID, on your agents, in the skills folder of each one's app. |
+| `varis skills update <skill>` | Bring your agents' copies of a skill to its latest version. |
 | `varis upgrade` | Upgrade the CLI to the latest stable version. |
 | `varis dracarys` | Burn Varis off this machine: sign out, clean this project, uninstall. |
 
